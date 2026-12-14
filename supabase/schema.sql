@@ -279,3 +279,11 @@ create policy "response-files: owner delete" on storage.objects for delete to au
     and exists (select 1 from public.forms f
                 where f.id::text = (storage.foldername(name))[1] and f.owner_id = auth.uid())
   );
+
+-- Hardening: fixed search_path, and trigger-only functions are not callable through the API.
+alter function public.touch_updated_at() set search_path = public;
+alter function public.form_is_open(public.forms) set search_path = public;
+alter function public.protect_counters() set search_path = public;
+revoke execute on function public.handle_new_user() from public, anon, authenticated;
+revoke execute on function public.count_responses() from public, anon, authenticated;
+revoke execute on function public.limit_response_rate() from public, anon, authenticated;

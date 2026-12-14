@@ -1,0 +1,139 @@
+import type { AnswerValue, Answers, FileAnswer, LogicRule, Question } from '../types/form';
+
+/** Turn any answer into plain text (for logic, CSV and the table). */
+export function answerToText(q: Question | undefined, v: AnswerValue | undefined): string {
+  if (v === null || v === undefined || v === '') return '';
+  if (Array.isArray(v)) return v.join(', ');
+  if (typeof v === 'boolean') return v ? 'Yes' : 'No';
+  if (typeof v === 'object') return (v as FileAnswer).name ?? '';
+  if (q?.type === 'yes_no') return v === 'yes' ? 'Yes' : v === 'no' ? 'No' : String(v);
+  return String(v);
+}
+
+export function isEmptyAnswer(v: AnswerValue | undefined): boolean {
+  return v === null || v === undefined || v === '' || (Array.isArray(v) && v.length === 0);
+}
+
+/** Does one logic rule match the given answer? Comparisons ignore case. */
+export function ruleMatches(q: Question, rule: LogicRule, v: AnswerValue | undefined): boolean {
+  if (isEmptyAnswer(v)) return rule.op === 'is_not';
+  const want = rule.value.trim().toLowerCase();
+  const values = Array.isArray(v) ? v.map((x) => x.toLowerCase()) : [answerToText(q, v).toLowerCase()];
+  switch (rule.op) {
+    case 'is': return values.includes(want);
+    case 'is_not': return !values.includes(want);
+    case 'contains': return values.some((x) => x.includes(want));
+  }
+}
+
+/** Where to go after question `q`: a question id, 'end', or null for "the next question". */
+export function nextTarget(q: Question, v: AnswerValue | undefined): string | null {
+  for (const rule of q.logic ?? []) {
+    if (!rule.target) continue;
+    if (ruleMatches(q, rule, v)) return rule.target;
+  }
+  return null;
+}
+
+/**
+ * The questions a respondent will actually see, given the answers so far.
+ * Walks from the first question, following logic jumps. A jump can only go forward,
+ * which also protects against loops. Used for one-at-a-time navigation, progress,
+ * and to hide skipped questions in classic mode.
+ */
+export function computePath(questions: Question[], answers: Answers): Question[] {
+  const path: Question[] = [];
+  let i = 0;
+  while (i < questions.length) {
+    const q = questions[i];
+    path.push(q);
+    const t = nextTarget(q, answers[q.id]);
+    if (t === 'end') break;
+    if (t) {
+      const j = questions.findIndex((x) => x.id === t);
+      i = j > i ? j : i + 1;
+    } else i += 1;
+  }
+  return path;
+}
+
+/** Validate one answer. Returns an error message that says what to do, or null. */
+export function validateAnswer(q: Question, v: AnswerValue | undefined): string | null {
+  if (q.type === 'statement') return null;
+  if (isEmptyAnswer(v)) return q.required ? (q.type === 'file_upload' ? 'Add a file to continue.' : 'Answer this question to continue.') : null;
+  const s = typeof v === 'string' ? v.trim() : '';
+  switch (q.type) {
+    case 'email': {
+      if (!s.includes('@')) return 'Add an @, like name@example.nl.';
+      const [, domain = ''] = s.split('@');
+      if (!domain.includes('.') || domain.endsWith('.')) return 'Add the part after the dot, like .nl.';
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(s)) return 'Check the email address, like name@example.nl.';
+      return null;
+    }
+    case 'url': {
+      const host = s.replace(/^https?:\/\//i, '').split('/')[0];
+      if (!host.includes('.') || host.endsWith('.')) return 'Add the part after the dot, like .nl.';
+      if (/\s/.test(s)) return 'Remove the spaces from the web address.';
+      return null;
+    }
+    case 'phone': {
+      const digits = s.replace(/[^\d]/g, '');
+      if (!/^[+\d\s().-]+$/.test(s)) return 'Use only numbers, spaces and +.';
+      if (digits.length < 6) return 'Add the full phone number, like +31 6 1234 5678.';
+      if (digits.length > 15) return 'That number is too long. Check it and try again.';
+      return null;
+    }
+    case 'number': {
+      const n = Number(s.replace(',', '.'));
+      if (s === '' || Number.isNaN(n)) return 'Type a number, like 42.';
+      if (q.min !== undefined && q.min !== null && n < q.min) return `Type a number of ${q.min} or more.`;
+      if (q.max !== undefined && q.max !== null && n > q.max) return `Type a number of ${q.max} or less.`;
+      return null;
+    }
+    case 'short_text':
+    case 'long_text':
+      if (q.max && s.length > q.max) return `Keep it to ${q.max} characters or fewer.`;
+      return null;
+    case 'checkboxes': {
+      const n = Array.isArray(v) ? v.length : 0;
+      if (q.min && n < q.min) return `Pick at least ${q.min}.`;
+      if (q.max && n > q.max) return `Pick ${q.max} at most.`;
+      return null;
+    }
+    default:
+      return null;
+  }
+}
+
+/** Shuffle with a stable seed so options don't jump around on every render. */
+export function seededShuffle<T>(items: T[], seed: string): T[] {
+  let h = 2166136261;
+  for (let i = 0; i < seed.length; i++) h = Math.imul(h ^ seed.charCodeAt(i), 16777619);
+  const out = items.slice();
+  for (let i = out.length - 1; i > 0; i--) {
+    h = Math.imul(h ^ (h >>> 15), 2246822507);
+    const j = Math.abs(h) % (i + 1);
+    [out[i], out[j]] = [out[j], out[i]];
+  }
+  return out;
+}
+
+/** Key under which the typed "Other" text is stored next to the choice itself. */
+export const otherKey = (questionId: string) => `${questionId}__other`;
+
+/** Human-readable answer including the "Other" text, for tables, CSV and the response sheet. */
+export function displayAnswer(q: Question, answers: Answers): string {
+  const v = answers[q.id];
+  const other = answers[otherKey(q.id)];
+  const base = answerToText(q, v);
+  if (other && typeof other === 'string' && other.trim()) {
+    return base.replace(/\bOther\b/, `Other: ${other.trim()}`);
+  }
+  return base;
+}
+
+/** Rough time to fill in, for "Takes about 2 minutes". */
+export function estimateMinutes(questions: Question[]): number {
+  const secs = questions.reduce((s, q) => s + (q.type === 'long_text' || q.type === 'file_upload' ? 40 : q.type === 'statement' ? 8 : 15), 0);
+  return Math.max(1, Math.round(secs / 60));
+}

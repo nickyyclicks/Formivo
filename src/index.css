@@ -1,0 +1,98 @@
+@import "./styles/tokens.css";
+@import "./styles/components.css";   /* its first line @imports the Google Fonts */
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* ---- App-level additions. Tokens only (DESIGN.md §5 "things to build with these classes + tokens"). ---- */
+html, body { min-height: 100%; }
+body { margin: 0; }
+#root { min-height: 100vh; }
+a { color: inherit; }
+.link { color: var(--blue-deep); text-decoration: underline; text-underline-offset: 2px; }
+.sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; border: 0; }
+
+/* Mobile sizes from DESIGN.md §3 */
+@media (max-width: 767px) { .display-l { font-size: 36px; line-height: 40px; } .display-xl { font-size: 56px; } }
+@media (max-width: 479px) { .question { font-size: 22px; line-height: 28px; } }
+@media (min-width: 1024px) { .display-xl--hero { font-size: 92px; } }
+
+/* Dialog: native <dialog> gives focus trapping and Esc for free. */
+dialog.fv-dialog { border: 0; padding: 0; background: transparent; color: var(--ink); max-width: calc(100vw - 32px); }
+dialog.fv-dialog::backdrop { background: var(--overlay); }
+dialog.fv-dialog[open] { animation: fv-pop var(--dur-base) var(--ease-out); }
+@keyframes fv-pop { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+
+/* One-at-a-time question change (DESIGN.md §4) */
+@keyframes fv-q-in { from { opacity: 0; transform: translateY(16px); } to { opacity: 1; transform: none; } }
+@keyframes fv-q-in-back { from { opacity: 0; transform: translateY(-16px); } to { opacity: 1; transform: none; } }
+.fv-q-in { animation: fv-q-in var(--dur-base) var(--ease-out); }
+.fv-q-in-back { animation: fv-q-in-back var(--dur-base) var(--ease-out); }
+/* Publish success: the field stack drops in pill by pill, 60ms stagger (the only decorative animation) */
+@keyframes fv-drop { from { opacity: 0; transform: translateY(-24px); } to { opacity: 1; transform: none; } }
+.fv-stack--drop i { animation: fv-drop var(--dur-base) var(--ease-out) both; }
+@keyframes fv-sheet-in { from { transform: translateY(24px); opacity: 0; } to { transform: none; opacity: 1; } }
+@keyframes fv-side-in { from { transform: translateX(24px); opacity: 0; } to { transform: none; opacity: 1; } }
+@media (prefers-reduced-motion: reduce) {
+  .fv-q-in, .fv-q-in-back { animation: fv-fade var(--dur-base) linear; }
+  .fv-stack--drop i { animation: fv-fade var(--dur-base) linear both; }
+  dialog.fv-dialog[open] { animation: fv-fade var(--dur-base) linear; }
+}
+@keyframes fv-fade { from { opacity: 0; } to { opacity: 1; } }
+
+/* Public form root: some values come from the form theme (DESIGN.md §8) */
+.fv-public { min-height: 100vh; background: var(--canvas); color: var(--ink); background-size: cover; background-position: center; }
+.fv-public .fv-btn--accent:hover { background: var(--blue); filter: brightness(0.92); }
+/* Made with Formivo on dark or saturated themes (DESIGN.md §10) */
+.fv-madewith--on-dark { background: transparent; border-color: rgba(255,255,255,0.35); color: #FFFFFF; }
+.fv-madewith--on-dark span { color: #FFFFFF; }
+
+/* Table (DESIGN.md §7.7) */
+.fv-table { width: 100%; border-collapse: separate; border-spacing: 0; font-size: 13px; line-height: 18px; }
+.fv-table th { position: sticky; top: 0; z-index: 1; background: var(--surface); text-align: left; font-weight: 600; color: var(--ink-muted); border-bottom: 1px solid var(--line); padding: 0 var(--space-3); height: 48px; white-space: nowrap; }
+.fv-table td { border-bottom: 1px solid var(--line); padding: 0 var(--space-3); height: 48px; max-width: 280px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.fv-table tbody tr { cursor: pointer; }
+.fv-table tbody tr:hover td { background: var(--surface-sunken); }
+
+/* Checkbox used in the table (DESIGN.md §4: checkbox radius xs) */
+.fv-checkbox { appearance: none; width: 20px; height: 20px; border: 1.5px solid var(--line-strong); border-radius: var(--radius-xs); background: var(--surface); display: inline-grid; place-items: center; cursor: pointer; margin: 0; }
+.fv-checkbox:checked { background: var(--ink); border-color: var(--ink); }
+.fv-checkbox:checked::after { content: ""; width: 10px; height: 6px; border-left: 2px solid var(--ink-inverse); border-bottom: 2px solid var(--ink-inverse); transform: translateY(-1px) rotate(-45deg); }
+
+/* Segmented / pill tabs: active = surface-sunken + ink */
+.fv-tab { min-height: 36px; padding: 0 var(--space-4); border-radius: var(--radius-pill); border: 0; background: transparent; color: var(--ink-muted); font: 600 14px/20px var(--font-sans); cursor: pointer; text-decoration: none; display: inline-flex; align-items: center; transition: background-color var(--dur-fast) var(--ease-out); }
+.fv-tab:hover { color: var(--ink); }
+.fv-tab[aria-selected="true"], .fv-tab[aria-current="page"] { background: var(--surface-sunken); color: var(--ink); }
+.fv-segmented { display: flex; gap: 2px; padding: 4px; border-radius: var(--radius-pill); background: var(--surface-sunken); }
+.fv-segmented .fv-tab { flex: 1; justify-content: center; }
+.fv-segmented .fv-tab[aria-selected="true"] { background: var(--surface); }
+
+/* Menu */
+.fv-menu { position: absolute; z-index: 40; min-width: 200px; padding: 6px; background: var(--surface-raised); border: 1px solid var(--line); border-radius: var(--radius-input); box-shadow: var(--shadow-float); }
+.fv-menu__item { display: flex; align-items: center; gap: var(--space-3); width: 100%; min-height: 40px; padding: 0 var(--space-3); border: 0; border-radius: var(--radius-xs); background: transparent; color: var(--ink); font: 500 14px/20px var(--font-sans); text-align: left; cursor: pointer; text-decoration: none; }
+.fv-menu__item:hover, .fv-menu__item:focus-visible { background: var(--surface-sunken); outline: none; }
+.fv-menu__item svg { width: 16px; height: 16px; flex: none; }
+.fv-menu__item--danger { color: var(--danger-deep); }
+.fv-menu__label { padding: var(--space-2) var(--space-3) var(--space-1); font: 500 12px/16px var(--font-sans); color: var(--ink-muted); }
+.fv-menu__sep { height: 1px; margin: 6px 0; background: var(--line); }
+
+/* Tooltip */
+.fv-tip { position: relative; }
+.fv-tip[data-tip]:hover::after, .fv-tip[data-tip]:focus-visible::after { content: attr(data-tip); position: absolute; bottom: calc(100% + 6px); left: 50%; translate: -50% 0; background: var(--ink); color: var(--ink-inverse); font: 500 12px/16px var(--font-sans); padding: 4px 8px; border-radius: var(--radius-xs); white-space: nowrap; pointer-events: none; z-index: 60; }
+
+/* Range input (Darken image slider) */
+.fv-range { width: 100%; accent-color: var(--ink); }
+/* Monospace code box (Share → Embed). DESIGN.md names "a monospace font" without picking one. */
+.fv-code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 13px; line-height: 18px; background: var(--surface-sunken); border-radius: var(--radius-input); padding: var(--space-4); white-space: pre-wrap; word-break: break-all; margin: 0; }
+
+/* Honeypot: visually hidden but present for bots */
+.fv-hp { position: absolute; left: -10000px; top: auto; width: 1px; height: 1px; overflow: hidden; }
+
+/* Prose for legal pages */
+.fv-prose h2 { font-family: var(--font-display); font-size: 22px; line-height: 28px; font-weight: 650; margin: var(--space-8) 0 var(--space-3); }
+.fv-prose p, .fv-prose li { font-size: 17px; line-height: 26px; margin: 0 0 var(--space-4); }
+.fv-prose ul { padding-left: 20px; }
+.fv-prose a { color: var(--blue-deep); }
+
+/* Opinion scale wraps to 6 + 5 under 480px (DESIGN.md §5) */
+@media (max-width: 479px) { .fv-scale--wrap { grid-template-columns: repeat(6, minmax(36px, 1fr)); } }

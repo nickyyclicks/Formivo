@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { ChevronDown, ChevronLeft, ChevronRight, ChevronUp, ChevronsUpDown, Search, Trash2, X } from 'lucide-react';
 import type { FileAnswer, FormDoc, ResponseRow } from '../../types/form';
-import { displayAnswer } from '../../lib/logic';
+import { displayAnswer, quizScore } from '../../lib/logic';
 import { fmtDateTime, plural } from '../../lib/format';
 import { ConfirmDialog } from '../ui/Dialog';
 import { FileLink } from './Summary';
@@ -141,6 +141,7 @@ function ResponseSheet({ doc, r, index, total, onPrev, onNext, onClose, onDelete
     window.addEventListener('keydown', k);
     return () => window.removeEventListener('keydown', k);
   }, [onClose]);
+  const score = doc.settings.quiz ? quizScore(doc.questions, r.answers) : null;
   const qs = doc.questions.filter((q) => q.type !== 'statement');
   return (
     <div className="fixed inset-0 z-40 bg-overlay" onClick={(e) => { if (e.target === e.currentTarget) onClose(); }}>
@@ -149,7 +150,7 @@ function ResponseSheet({ doc, r, index, total, onPrev, onNext, onClose, onDelete
         <header className="flex items-center gap-2 border-b border-line p-4">
           <div className="min-w-0 flex-1">
             <h2 id="sheet-title" className="title m-0">Response {index + 1} of {total}</h2>
-            <p className="small m-0 text-ink-muted">{fmtDateTime(r.created_at)}{r.duration_ms ? ` · took ${Math.max(1, Math.round(r.duration_ms / 60000))} min` : ''}</p>
+            <p className="small m-0 text-ink-muted">{fmtDateTime(r.created_at)}{r.duration_ms ? ` · took ${Math.max(1, Math.round(r.duration_ms / 60000))} min` : ''}{score && score.total > 0 ? ` · score ${score.score} of ${score.total}` : ''}</p>
           </div>
           <button type="button" className="fv-btn fv-btn--ghost fv-btn--icon" aria-label="Close" onClick={onClose} autoFocus><X strokeWidth={1.75} /></button>
         </header>

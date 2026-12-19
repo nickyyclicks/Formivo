@@ -87,6 +87,11 @@ export default function Builder({ tab }: { tab: BuilderTab }) {
   const publish = async () => {
     if (!doc || !row) return;
     if (!doc.questions.some((q) => q.type !== 'statement')) { toast.error('Add at least one question before you publish.'); return; }
+    const blank = doc.questions.findIndex((q) => !q.title.trim());
+    if (blank >= 0) {
+      toast.error(`${doc.questions[blank].type === 'statement' ? 'A statement' : 'A question'} (number ${blank + 1} in the list) has no text yet. Fill it in or delete it, then publish.`);
+      return;
+    }
     setPublishing(true);
     try {
       dirty.current = false; window.clearTimeout(timer.current);
@@ -125,7 +130,7 @@ export default function Builder({ tab }: { tab: BuilderTab }) {
     <div className="flex h-screen flex-col bg-canvas">
       <header className="z-30 flex h-16 flex-none items-center gap-2 border-b border-line bg-surface px-2 sm:gap-3 sm:px-4">
         <button type="button" className="fv-btn fv-btn--ghost fv-btn--icon flex-none" aria-label="Back to your forms" onClick={() => nav('/forms')}><ChevronLeft strokeWidth={1.75} /></button>
-        <div className="min-w-0 flex-1 md:flex-none md:basis-[280px]">
+        <div className="min-w-0 flex-1 lg:flex-none lg:basis-[280px]">
           {doc ? (
             <div className="flex min-w-0 items-center gap-3">
               <div className="min-w-0">
@@ -139,10 +144,10 @@ export default function Builder({ tab }: { tab: BuilderTab }) {
             </div>
           ) : <Skel style={{ height: 36, width: 200 }} />}
         </div>
-        <nav aria-label="Form sections" className="mx-auto hidden gap-1 md:flex">
+        <nav aria-label="Form sections" className="mx-auto hidden gap-1 lg:flex">
           {tabs.map((t) => <NavLink key={t.id} to={t.to} className="fv-tab" aria-current={tab === t.id ? 'page' : undefined}>{t.label}</NavLink>)}
         </nav>
-        <div className="ml-auto flex flex-none items-center gap-2 md:ml-0 md:basis-[280px] md:justify-end">
+        <div className="ml-auto flex flex-none items-center gap-2 lg:ml-0 lg:basis-[280px] lg:justify-end">
           {tab === 'responses' ? headerRight : row && (
             <>
               <Link to={`/forms/${id}/preview`} className="fv-btn fv-btn--secondary fv-btn--sm hidden sm:inline-flex">Preview</Link>
@@ -168,7 +173,7 @@ export default function Builder({ tab }: { tab: BuilderTab }) {
         </div>
       </header>
       {/* Tabs on small screens */}
-      <nav aria-label="Form sections" className="flex flex-none justify-center gap-1 border-b border-line bg-surface py-2 md:hidden">
+      <nav aria-label="Form sections" className="flex flex-none justify-center gap-1 border-b border-line bg-surface py-2 lg:hidden">
         {tabs.map((t) => <NavLink key={t.id} to={t.to} className="fv-tab" aria-current={tab === t.id ? 'page' : undefined}>{t.label}</NavLink>)}
       </nav>
 

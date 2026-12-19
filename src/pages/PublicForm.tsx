@@ -4,9 +4,8 @@ import type { PublicForm as PF } from '../types/form';
 import { getPublicForm, submitResponse, trackEvent, uploadAnswerFile } from '../lib/formsApi';
 import { supabaseConfigured } from '../lib/supabase';
 import { hasAnswered, markAnswered } from '../lib/spam';
-import { loadFont, themeBackground, themeIsDarkish, themeVars, defaultTheme } from '../lib/themes';
+import { loadFont, themeBackground, themeVars, defaultTheme } from '../lib/themes';
 import { FormRenderer } from '../components/runtime/FormRenderer';
-import { MadeWith } from '../components/MadeWith';
 import { Skel } from '../components/ui/Skeleton';
 import { SetupNotice } from '../components/SetupNotice';
 
@@ -91,7 +90,6 @@ function Notice({ themed, title, text, action }: { themed?: PF; title: string; t
         <h1 className="display-m m-0" style={{ fontFamily: 'var(--font-display)' }}>{title}</h1>
         <p className="body-l m-0 whitespace-pre-line text-ink-muted">{text}</p>
         {action}
-        <MadeWith slug={themed?.slug} onDark={themeIsDarkish(theme)} />
       </main>
     </div>
   );

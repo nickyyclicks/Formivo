@@ -33,7 +33,13 @@ export interface Question {
   minLabel?: string;
   maxLabel?: string;
   logic?: LogicRule[];
+  /** Quiz: the right answer. Option id for choice questions, 'yes' or 'no' for yes/no. */
+  correct?: string;
+  /** file upload: which files are allowed */
+  fileTypes?: FileKind;
 }
+
+export type FileKind = 'any' | 'documents' | 'images';
 
 export interface WelcomeScreen { enabled: boolean; title: string; description: string; buttonLabel: string }
 export interface ThankYouScreen { title: string; description: string; redirectUrl: string }
@@ -49,6 +55,8 @@ export interface FormSettings {
   closedMessage: string;
   onePerBrowser: boolean;
   showProgress: boolean;
+  /** Quiz mode: mark correct answers and show people their score */
+  quiz?: boolean;
 }
 
 export type ThemeMode = 'light' | 'dark';

@@ -21,6 +21,10 @@ export function SettingsEditor({ doc, update }: { doc: FormDoc; update: (fn: (d:
 
       <Switch id="s-progress" checked={s.showProgress} onChange={(v) => set({ showProgress: v })}>Show progress bar</Switch>
       <Switch id="s-once" checked={s.onePerBrowser} onChange={(v) => set({ onePerBrowser: v })}>One response per browser</Switch>
+      <div className="grid gap-1">
+        <Switch id="s-quiz" checked={!!s.quiz} onChange={(v) => set({ quiz: v })}>Quiz: score the answers</Switch>
+        <p className="fv-help m-0">Mark the correct answer on each multiple choice, dropdown or yes/no question. People see their score at the end.</p>
+      </div>
 
       <Field id="s-close" label="Close on a date" help="Leave empty to keep the form open.">
         <input id="s-close" className="fv-input" type="datetime-local" value={localValue} onChange={(e) => set({ closeAt: e.target.value ? new Date(e.target.value).toISOString() : '' })} />

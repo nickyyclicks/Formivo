@@ -2,6 +2,8 @@ import { Copy, Plus, Trash2, X, Split } from 'lucide-react';
 import type { FormDoc, Question, QuestionType } from '../../types/form';
 import { QUESTION_TYPES, hasOptions, isTextType, typeInfo } from '../../lib/questionTypes';
 import { randomId } from '../../lib/id';
+import { FILE_KINDS, QUIZ_TYPES } from '../../lib/logic';
+import type { FileKind } from '../../types/form';
 import { Field, Switch } from '../../components/ui/Field';
 
 const numOrUndef = (v: string) => (v.trim() === '' || Number.isNaN(Number(v)) ? undefined : Number(v));
@@ -69,6 +71,25 @@ export function QuestionEditor({ q, doc, onChange, onChangeType, onDuplicate, on
           ))}
           <button type="button" className="fv-btn fv-btn--ghost fv-btn--sm justify-self-start" onClick={addOption}><Plus strokeWidth={1.75} aria-hidden />Add option</button>
         </fieldset>
+      )}
+
+      {doc.settings.quiz && QUIZ_TYPES.includes(q.type) && (
+        <Field id="q-correct" label="Correct answer" help="Used for the score people see at the end.">
+          <select id="q-correct" className="fv-select" value={q.correct ?? ''} onChange={(e) => onChange({ correct: e.target.value || undefined })}>
+            <option value="">No correct answer</option>
+            {q.type === 'yes_no'
+              ? <><option value="yes">Yes</option><option value="no">No</option></>
+              : opts.map((o) => <option key={o.id} value={o.id}>{o.label || 'Empty option'}</option>)}
+          </select>
+        </Field>
+      )}
+
+      {q.type === 'file_upload' && (
+        <Field id="q-files" label="Allowed files">
+          <select id="q-files" className="fv-select" value={q.fileTypes ?? 'any'} onChange={(e) => onChange({ fileTypes: e.target.value as FileKind })}>
+            {(Object.keys(FILE_KINDS) as FileKind[]).map((k) => <option key={k} value={k}>{FILE_KINDS[k].label}</option>)}
+          </select>
+        </Field>
       )}
 
       {q.type === 'number' && (

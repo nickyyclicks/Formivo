@@ -24,6 +24,14 @@ function doc(title: string, description: string, questions: Question[], extra: P
   };
 }
 
+/** A Friday a few weeks from today, written like "Friday 9 January", so template dates are never in the past. */
+function friday(weeksAhead: number, withDay = true): string {
+  const d = new Date();
+  d.setDate(d.getDate() + ((5 - d.getDay() + 7) % 7 || 7) + 7 * weeksAhead);
+  const date = d.toLocaleDateString('en-GB', { day: 'numeric', month: 'long' });
+  return withDay ? `Friday ${date}` : date;
+}
+
 export const TEMPLATES: Template[] = [
   {
     id: 'contact', name: 'Contact form', description: 'Name, email and a message.',
@@ -39,11 +47,11 @@ export const TEMPLATES: Template[] = [
       const can = q({ type: 'yes_no', title: 'Can you make it?' });
       can.logic = [{ id: randomId(6), op: 'is', value: 'No', target: 'end' }];
       return doc('Event RSVP', 'Let us know if you can join.', [
-        q({ type: 'statement', title: 'Join us for dinner', description: 'Friday 19 December, 19:00, at the usual place.', required: false }),
-        can,
-        q({ type: 'date', title: 'When will you arrive?', required: false }),
+        q({ type: 'statement', title: 'Join us for dinner', description: `${friday(2)}, 19:00, at the usual place.`, required: false }),
         q({ type: 'short_text', title: 'Your name', placeholder: 'First and last name' }),
+        can,
         q({ type: 'number', title: 'How many guests are you bringing?', min: 0, max: 5, required: false }),
+        q({ type: 'long_text', title: 'Any food allergies or wishes?', required: false }),
       ], { theme: themeFromPreset('sunbeam') });
     },
   },
@@ -58,26 +66,36 @@ export const TEMPLATES: Template[] = [
   },
   {
     id: 'job', name: 'Job application', description: 'Contact details, CV upload and motivation.',
-    build: () => doc('Job application', 'Tell us about yourself. It takes about five minutes.', [
+    build: () => doc('Job application', 'Tell us about yourself.', [
       q({ type: 'short_text', title: "What's your full name?" }),
       q({ type: 'email', title: 'Your email address' }),
-      q({ type: 'file_upload', title: 'Upload your CV', description: 'PDF or Word, up to 5 MB.' }),
+      q({ type: 'file_upload', title: 'Upload your CV', description: 'PDF or Word, up to 5 MB.', fileTypes: 'documents' }),
       q({ type: 'url', title: 'Portfolio or LinkedIn', required: false, placeholder: 'https://' }),
       q({ type: 'long_text', title: 'Why do you want this job?', max: 3000 }),
     ]),
   },
   {
-    id: 'quiz', name: 'Quiz', description: 'Multiple choice questions.',
-    build: () => doc('Quiz', 'Three questions. No pressure.', [
-      q({ type: 'multiple_choice', title: 'What is the capital of the Netherlands?', options: o('Amsterdam', 'Rotterdam', 'The Hague') }),
-      q({ type: 'multiple_choice', title: 'How many provinces does the Netherlands have?', options: o('10', '12', '14') }),
-      q({ type: 'multiple_choice', title: 'Which river flows through Arnhem?', options: o('Maas', 'Rhine', 'IJssel') }),
-    ], { theme: themeFromPreset('lilac-night') }),
+    id: 'quiz', name: 'Quiz', description: 'Right answers and a score at the end.',
+    build: () => {
+      const mc = (title: string, labels: string[], right: number) => {
+        const options = o(...labels);
+        return q({ type: 'multiple_choice', title, options, correct: options[right].id });
+      };
+      return doc('Quiz', 'Three questions. No pressure.', [
+        mc('What is the capital of the Netherlands?', ['Amsterdam', 'Rotterdam', 'The Hague'], 0),
+        mc('How many provinces does the Netherlands have?', ['10', '12', '14'], 1),
+        mc('Which river flows through Arnhem?', ['Maas', 'Rhine', 'IJssel'], 1),
+      ], {
+        settings: { ...defaultSettings(), quiz: true },
+        thankYou: { title: 'Thanks for playing', description: 'Share the quiz with a friend and compare scores.', redirectUrl: '' },
+        theme: themeFromPreset('lilac-night'),
+      });
+    },
   },
   {
     id: 'poll', name: 'Poll', description: 'One quick vote.',
-    build: () => doc('Poll', 'One quick question.', [
-      q({ type: 'multiple_choice', title: 'Which Friday works best for the office move?', options: o('5 December', '12 December', '19 December') }),
+    build: () => doc('Poll', 'A quick vote. It takes a few seconds.', [
+      q({ type: 'multiple_choice', title: 'Which Friday works best for the office move?', options: o(friday(2, false), friday(3, false), friday(4, false)) }),
       q({ type: 'date', title: 'None of these? Suggest another date', required: false }),
     ], { settings: { ...defaultSettings(), showProgress: false }, theme: themeFromPreset('mint') }),
   },

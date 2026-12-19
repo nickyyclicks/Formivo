@@ -1,11 +1,10 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { AlertCircle, ChevronDown, ChevronUp, CornerDownLeft } from 'lucide-react';
 import type { AnswerValue, Answers, FileAnswer, FormDoc, Question } from '../../types/form';
-import { computePath, estimateMinutes, isEmptyAnswer, nextTarget, otherKey, validateAnswer } from '../../lib/logic';
-import { loadFont, themeBackground, themeIsDarkish, themeVars } from '../../lib/themes';
+import { computePath, estimateMinutes, isEmptyAnswer, nextTarget, otherKey, quizScore, validateAnswer } from '../../lib/logic';
+import { loadFont, themeBackground, themeVars } from '../../lib/themes';
 import { checkSpam, recordSubmit, SPAM_MESSAGE } from '../../lib/spam';
 import { QuestionInput, visibleOptions } from './QuestionInput';
-import { MadeWith } from '../MadeWith';
 import { ThankYou } from './ThankYou';
 
 export type RendererMode = 'live' | 'preview' | 'demo';
@@ -28,7 +27,6 @@ export interface FormRendererProps {
   onStart?: () => void;
   upload?: (file: File) => Promise<FileAnswer>;
   /** Hide the "Made with Formivo" link (landing demo) */
-  hideMadeWith?: boolean;
   /** Narrow phone frame in the builder preview */
   phone?: boolean;
   className?: string;
@@ -157,10 +155,10 @@ export function FormRenderer(props: FormRendererProps) {
   // Move focus to the new question so keyboard and screen reader users follow along.
   useEffect(() => {
     if (screen !== 'questions' || !oneAtATime) return;
-    if (mode === 'preview') return;
+    if (mode === 'preview' && embedded) return;
     if (mode === 'demo' && !rootRef.current?.contains(document.activeElement)) return;
     focusFirst(rootRef.current, false);
-  }, [current?.id, screen, oneAtATime, mode]);
+  }, [current?.id, screen, oneAtATime, mode, embedded]);
 
   // Keyboard: Enter continues, A/B/C picks options, Y/N for yes/no (DESIGN.md §7.8).
   const onKey = useCallback((e: KeyboardEvent | React.KeyboardEvent) => {
@@ -191,7 +189,7 @@ export function FormRenderer(props: FormRendererProps) {
   }, [screen, oneAtATime, current, goNext, seed]);
 
   useEffect(() => {
-    if (mode !== 'live' || embedded) return;
+    if (mode === 'demo' || embedded) return;
     const h = (e: KeyboardEvent) => onKey(e);
     window.addEventListener('keydown', h);
     return () => window.removeEventListener('keydown', h);
@@ -224,16 +222,10 @@ export function FormRenderer(props: FormRendererProps) {
   };
 
   // ---------- layout ----------
-  const darkish = themeIsDarkish(theme);
   const rootStyle: CSSProperties = { ...themeVars(theme), ...themeBackground(theme), ...props.style };
   const shell = `fv-root fv-public relative ${embedded ? 'h-full overflow-y-auto' : 'min-h-screen'} ${props.className ?? ''}`;
   const narrow = phone;
 
-  const madeWith = !props.hideMadeWith && (
-    <div className={embedded ? 'sticky bottom-0 left-0 p-4' : 'fixed bottom-4 left-4 z-10'} style={embedded ? { pointerEvents: 'none' } : undefined}>
-      <span style={{ pointerEvents: 'auto' }}><MadeWith slug={slug} onDark={darkish} /></span>
-    </div>
-  );
 
   const honeypotField = (
     <div className="fv-hp" aria-hidden>
@@ -244,7 +236,7 @@ export function FormRenderer(props: FormRendererProps) {
   if (screen === 'thankyou') {
     return (
       <div ref={rootRef} className={shell} style={rootStyle} onKeyDown={embedded ? onKey : undefined}>
-        <ThankYou screen={thankYou} theme={theme} mode={mode} slug={slug} embedded={embedded} />
+        <ThankYou screen={thankYou} theme={theme} mode={mode} slug={slug} embedded={embedded} score={doc.settings.quiz ? quizScore(questions, answers) : undefined} />
       </div>
     );
   }
@@ -263,7 +255,6 @@ export function FormRenderer(props: FormRendererProps) {
             </div>
           </div>
         </main>
-        {madeWith}
       </div>
     );
   }
@@ -293,7 +284,6 @@ export function FormRenderer(props: FormRendererProps) {
             {submitError && <p className="fv-error m-0" role="alert" style={{ color: 'var(--ink)' }}><AlertCircle strokeWidth={1.75} aria-hidden />{submitError}</p>}
           </div>
         </form>
-        {madeWith}
       </div>
     );
   }
@@ -341,7 +331,6 @@ export function FormRenderer(props: FormRendererProps) {
           </div>
         )}
       </main>
-      {madeWith}
     </div>
   );
 }
@@ -360,7 +349,7 @@ function QuestionBlock({ q, number, counter, answers, setAnswer, error, big, see
       {counter && <p className="small m-0 text-ink-muted">{counter}</p>}
       <h2 id={`${inputId}-title`} className={`m-0 ${big || statement ? 'question' : 'title'}`} style={{ fontFamily: statement ? 'var(--font-display)' : undefined }}>
         {number !== null && <span>{number}. </span>}
-        {q.title || 'Untitled question'}
+        {q.title}
         {q.required && !statement && <span className="sr-only"> (required)</span>}
         {q.required && !statement && <span aria-hidden style={{ color: 'var(--ink-muted)' }}> *</span>}
       </h2>

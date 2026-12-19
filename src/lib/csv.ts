@@ -1,5 +1,5 @@
 import type { FormDoc, ResponseRow } from '../types/form';
-import { displayAnswer } from './logic';
+import { displayAnswer, quizScore } from './logic';
 
 function cell(v: string): string {
   // Guard against spreadsheet formula injection, then quote.
@@ -10,11 +10,16 @@ function cell(v: string): string {
 /** Build a CSV with one column per question (statements left out). */
 export function responsesToCsv(doc: FormDoc, rows: ResponseRow[]): string {
   const qs = doc.questions.filter((q) => q.type !== 'statement');
-  const header = ['Submitted at', ...qs.map((q) => q.title || 'Untitled')];
-  const lines = rows.map((r) => [
-    new Date(r.created_at).toISOString(),
-    ...qs.map((q) => displayAnswer(q, r.answers)),
-  ]);
+  const quiz = !!doc.settings.quiz && quizScore(doc.questions, {}).total > 0;
+  const header = ['Submitted at', ...(quiz ? ['Score'] : []), ...qs.map((q) => q.title || 'Untitled')];
+  const lines = rows.map((r) => {
+    const s = quizScore(doc.questions, r.answers);
+    return [
+      new Date(r.created_at).toISOString(),
+      ...(quiz ? [`${s.score}/${s.total}`] : []),
+      ...qs.map((q) => displayAnswer(q, r.answers)),
+    ];
+  });
   return '﻿' + [header, ...lines].map((l) => l.map(cell).join(',')).join('\r\n');
 }
 

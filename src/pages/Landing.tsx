@@ -59,7 +59,7 @@ export default function Landing() {
           </div>
           <div ref={demoRef} className="rounded-sheet p-5 sm:p-10" style={{ backgroundImage: `url("${fieldTile}")`, backgroundSize: '240px auto' }}>
             <div className="overflow-hidden rounded-card border border-line shadow-float" style={{ height: 440 }} aria-label="Demo form you can try">
-              <FormRenderer doc={demo} mode="demo" embedded hideMadeWith phone />
+              <FormRenderer doc={demo} mode="demo" embedded phone />
             </div>
           </div>
         </section>

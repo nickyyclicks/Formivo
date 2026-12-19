@@ -1,4 +1,40 @@
-import type { AnswerValue, Answers, FileAnswer, LogicRule, Question } from '../types/form';
+import type { AnswerValue, Answers, FileAnswer, FileKind, LogicRule, Question, QuestionType } from '../types/form';
+
+/** Question types that can have a correct answer in a quiz. */
+export const QUIZ_TYPES: QuestionType[] = ['multiple_choice', 'dropdown', 'yes_no'];
+
+/** The answer value that counts as correct, or null when none is set. */
+export function correctAnswer(q: Question): string | null {
+  if (!q.correct || !QUIZ_TYPES.includes(q.type)) return null;
+  if (q.type === 'yes_no') return q.correct === 'yes' || q.correct === 'no' ? q.correct : null;
+  return q.options?.find((o) => o.id === q.correct)?.label ?? null;
+}
+
+/** Quiz score: how many marked questions were answered correctly. Skipped counts as wrong. */
+export function quizScore(questions: Question[], answers: Answers): { score: number; total: number } {
+  let score = 0; let total = 0;
+  for (const q of questions) {
+    const c = correctAnswer(q);
+    if (c === null) continue;
+    total += 1;
+    if (answers[q.id] === c) score += 1;
+  }
+  return { score, total };
+}
+
+/** Allowed file types for an upload question. */
+export const FILE_KINDS: Record<FileKind, { label: string; accept?: string; exts?: string[]; error?: string }> = {
+  any: { label: 'Any file' },
+  documents: { label: 'Documents (PDF, Word)', accept: '.pdf,.doc,.docx,.odt,.rtf,.txt', exts: ['pdf', 'doc', 'docx', 'odt', 'rtf', 'txt'], error: 'Choose a PDF or Word file.' },
+  images: { label: 'Images (JPG, PNG, GIF, WebP)', accept: 'image/*', exts: ['jpg', 'jpeg', 'png', 'gif', 'webp', 'heic', 'heif'], error: 'Choose an image: JPG, PNG, GIF or WebP.' },
+};
+
+export function fileAllowed(kind: FileKind | undefined, name: string): boolean {
+  const exts = FILE_KINDS[kind ?? 'any'].exts;
+  if (!exts) return true;
+  const ext = name.toLowerCase().split('.').pop() ?? '';
+  return exts.includes(ext);
+}
 
 /** Turn any answer into plain text (for logic, CSV and the table). */
 export function answerToText(q: Question | undefined, v: AnswerValue | undefined): string {

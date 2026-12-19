@@ -1,7 +1,7 @@
 import { useMemo, useRef, useState } from 'react';
 import { AlertCircle, Check, Star, Upload, X } from 'lucide-react';
 import type { AnswerValue, Answers, FileAnswer, Question } from '../../types/form';
-import { otherKey, seededShuffle } from '../../lib/logic';
+import { FILE_KINDS, fileAllowed, otherKey, seededShuffle } from '../../lib/logic';
 import { fmtBytes } from '../../lib/format';
 import { MAX_FILE_BYTES } from '../../lib/formsApi';
 
@@ -181,6 +181,7 @@ function FileInput({ q, value, setAnswer, upload, inputId, describedBy }: {
   const pick = async (file: File | undefined) => {
     if (!file) return;
     setErr(null);
+    if (!fileAllowed(q.fileTypes, file.name)) { setErr(`This file type isn't allowed here. ${FILE_KINDS[q.fileTypes ?? 'any'].error ?? ''}`.trim()); return; }
     if (file.size > MAX_FILE_BYTES) { setErr(`This file is ${fmtBytes(file.size)}. Choose one of 5 MB or less.`); return; }
     setBusy(true);
     try {
@@ -193,7 +194,7 @@ function FileInput({ q, value, setAnswer, upload, inputId, describedBy }: {
 
   return (
     <div className="grid gap-2">
-      <input ref={ref} id={inputId} type="file" className="sr-only" aria-describedby={describedBy} onChange={(e) => pick(e.target.files?.[0])} />
+      <input ref={ref} id={inputId} type="file" accept={FILE_KINDS[q.fileTypes ?? 'any'].accept} className="sr-only" aria-describedby={describedBy} onChange={(e) => pick(e.target.files?.[0])} />
       {value ? (
         <div className="fv-option" style={{ cursor: 'default' }}>
           <span className="fv-key" aria-hidden><Upload size={14} strokeWidth={1.75} /></span>

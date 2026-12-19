@@ -11,7 +11,12 @@ export const supabase = createClient(url || 'https://placeholder.supabase.co', k
 });
 
 /** Public address of the site, for share links. Falls back to the current address. */
-export const siteUrl = () => ((import.meta.env.VITE_SITE_URL as string | undefined) || window.location.origin).replace(/\/$/, '');
+export const siteUrl = () => {
+  let u = ((import.meta.env.VITE_SITE_URL as string | undefined) || '').trim();
+  if (!u) return window.location.origin;
+  if (!/^https?:\/\//i.test(u)) u = `https://${u}`;
+  return u.replace(/\/+$/, '');
+};
 export const publicFormUrl = (slug: string) => `${siteUrl()}/f/${slug}`;
 
 /** Turn Supabase / network errors into a calm sentence that says what to do. */

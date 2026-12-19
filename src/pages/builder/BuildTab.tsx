@@ -69,7 +69,9 @@ export function BuildTab({ doc, update, userId }: { doc: FormDoc; update: (fn: (
     const fresh = newQuestion(type);
     updateQuestion(q.id, {
       type,
-      options: fresh.options && q.options?.length ? q.options : fresh.options,
+      // A Likert grid's options are an answer scale, so they aren't swapped with choice options.
+      options: fresh.options && q.options?.length && type !== 'matrix' && q.type !== 'matrix' ? q.options : fresh.options,
+      rows: type === 'matrix' ? (q.rows?.length ? q.rows : fresh.rows) : undefined,
       max: fresh.max, min: undefined, minLabel: fresh.minLabel, maxLabel: fresh.maxLabel,
       allowOther: fresh.options ? q.allowOther : undefined, randomize: fresh.options ? q.randomize : undefined,
       logic: [],

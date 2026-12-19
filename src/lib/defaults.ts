@@ -37,6 +37,10 @@ export function newQuestion(type: QuestionType): Question {
       return { ...base, options: opts('Option 1', 'Option 2', 'Option 3') };
     case 'rating':
       return { ...base, max: 5 };
+    case 'matrix':
+      return { ...base, rows: opts('Statement 1', 'Statement 2', 'Statement 3'), options: opts('Strongly disagree', 'Disagree', 'Neutral', 'Agree', 'Strongly agree') };
+    case 'ranking':
+      return { ...base, options: opts('Item 1', 'Item 2', 'Item 3') };
     case 'opinion_scale':
       return { ...base, minLabel: 'Not likely', maxLabel: 'Very likely' };
     case 'statement':

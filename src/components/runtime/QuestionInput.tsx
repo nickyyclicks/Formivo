@@ -1,6 +1,6 @@
 import { useMemo, useRef, useState } from 'react';
 import { AlertCircle, Check, Star, Upload, X } from 'lucide-react';
-import type { AnswerValue, Answers, FileAnswer, Question } from '../../types/form';
+import type { AnswerValue, Answers, FileAnswer, MatrixAnswer, Question } from '../../types/form';
 import { FILE_KINDS, fileAllowed, otherKey, seededShuffle } from '../../lib/logic';
 import { fmtBytes } from '../../lib/format';
 import { MAX_FILE_BYTES } from '../../lib/formsApi';
@@ -114,6 +114,10 @@ export function QuestionInput({ q, answers, setAnswer, error, big, onPicked, upl
         </div>
       );
     }
+    case 'matrix':
+      return <MatrixGrid q={q} value={value} setAnswer={setAnswer} labelledBy={`${inputId}-title`} describedBy={describedBy} />;
+    case 'ranking':
+      return <RankingList q={q} value={value} setAnswer={setAnswer} big={big} seed={seed} labelledBy={`${inputId}-title`} describedBy={describedBy} />;
     case 'file_upload':
       return <FileInput q={q} value={value as FileAnswer | null} setAnswer={setAnswer} upload={upload} inputId={inputId} describedBy={describedBy} />;
     case 'statement':
@@ -160,6 +164,66 @@ function ChoiceList({ q, answers, setAnswer, big, onPicked, seed, labelledBy, de
         );
       })}
       {selected('Other') && <OtherInput q={q} answers={answers} setAnswer={setAnswer} big={big} />}
+    </div>
+  );
+}
+
+/** Likert grid: each statement gets one pick on the answer scale. */
+function MatrixGrid({ q, value, setAnswer, labelledBy, describedBy }: {
+  q: Question; value: AnswerValue | undefined; setAnswer: (id: string, v: AnswerValue) => void; labelledBy: string; describedBy: string;
+}) {
+  const m = (value && typeof value === 'object' && !Array.isArray(value) ? value : {}) as MatrixAnswer;
+  const cols = (q.options ?? []).map((o) => o.label);
+  return (
+    <div className="fv-matrix" role="group" aria-labelledby={labelledBy} aria-describedby={describedBy}>
+      {(q.rows ?? []).map((r) => (
+        <div key={r.id} className="fv-matrix__row">
+          <span className="fv-matrix__label" id={`${q.id}-${r.id}`}>{r.label}</span>
+          <div className="fv-matrix__opts" role="radiogroup" aria-labelledby={`${q.id}-${r.id}`} style={{ '--n': cols.length } as React.CSSProperties}>
+            {cols.map((c) => (
+              <button key={c} type="button" role="radio" aria-checked={m[r.id] === c} className="fv-matrix__opt"
+                onClick={() => setAnswer(q.id, { ...m, [r.id]: c })}>{c}</button>
+            ))}
+          </div>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+/** Ranking: tap items from most to least important. Each tap gives the next number; tap again to undo. */
+function RankingList({ q, value, setAnswer, big, seed, labelledBy, describedBy }: {
+  q: Question; value: AnswerValue | undefined; setAnswer: (id: string, v: AnswerValue) => void; big: boolean; seed: string; labelledBy: string; describedBy: string;
+}) {
+  const items = useMemo(() => {
+    const labels = (q.options ?? []).map((o) => o.label);
+    return q.randomize ? seededShuffle(labels, seed + q.id) : labels;
+  }, [q, seed]);
+  const order = Array.isArray(value) ? value.filter((x) => items.includes(x)) : [];
+  const toggle = (label: string) => {
+    const next = order.includes(label) ? order.filter((x) => x !== label) : [...order, label];
+    setAnswer(q.id, next.length ? next : null);
+  };
+  const helpId = `${q.id}-rank-help`;
+  return (
+    <div className="grid gap-2">
+      <p id={helpId} className="small m-0 text-ink-muted">Tap the items from most to least important. Tap one again to take it out.</p>
+      <div className="grid gap-2" role="group" aria-labelledby={labelledBy} aria-describedby={`${helpId} ${describedBy}`} data-choice-list>
+        {items.map((label, i) => {
+          const rank = order.indexOf(label) + 1;
+          const key = LETTERS[i] ?? '';
+          return (
+            <button key={label + i} type="button" aria-pressed={rank > 0} aria-label={rank ? `${label}, number ${rank}` : label}
+              className="fv-option" style={big ? undefined : { fontSize: 15, minHeight: 48 }} data-key={key} onClick={() => toggle(label)}>
+              <span className="fv-key" aria-hidden style={rank ? { background: 'var(--opt, var(--blue))', borderColor: 'var(--opt, var(--blue))', color: 'var(--on-blue)' } : undefined}>{rank || key}</span>
+              <span>{label}</span>
+            </button>
+          );
+        })}
+      </div>
+      {order.length > 0 && (
+        <button type="button" className="fv-btn fv-btn--ghost fv-btn--sm justify-self-start" onClick={() => setAnswer(q.id, null)}>Start again</button>
+      )}
     </div>
   );
 }

@@ -2,7 +2,8 @@
 export type QuestionType =
   | 'short_text' | 'long_text' | 'email' | 'number' | 'phone' | 'url'
   | 'multiple_choice' | 'checkboxes' | 'dropdown' | 'yes_no'
-  | 'rating' | 'opinion_scale'
+  | 'rating' | 'opinion_scale' | 'matrix'
+  | 'ranking'
   | 'date'
   | 'file_upload'
   | 'statement';
@@ -23,7 +24,10 @@ export interface Question {
   description?: string;
   required: boolean;
   placeholder?: string;
+  /** Choice options. Likert grid: the answer scale (columns). Ranking: the items to put in order. */
   options?: ChoiceOption[];
+  /** Likert grid: the statements people rate (rows) */
+  rows?: ChoiceOption[];
   allowOther?: boolean;
   randomize?: boolean;
   /** number: min/max value. text: max length (max only). checkboxes: min/max picks. rating: max = stars. */
@@ -108,7 +112,9 @@ export interface FormRow {
 }
 
 export interface FileAnswer { path: string; name: string; size: number; type: string }
-export type AnswerValue = string | number | string[] | boolean | FileAnswer | null;
+/** Likert grid answer: row id → chosen column label */
+export type MatrixAnswer = Record<string, string>;
+export type AnswerValue = string | number | string[] | boolean | FileAnswer | MatrixAnswer | null;
 export type Answers = Record<string, AnswerValue>;
 
 export interface ResponseRow {

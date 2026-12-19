@@ -1,6 +1,6 @@
 import {
   Type, AlignLeft, Mail, Hash, Phone, Link, CircleDot, SquareCheck, ChevronDown, ToggleLeft,
-  Star, Gauge, Calendar, Upload, Quote, type LucideIcon,
+  Star, Gauge, Calendar, Upload, Quote, Grid3x3, ListOrdered, type LucideIcon,
 } from 'lucide-react';
 import type { BrandColour, QuestionType } from '../types/form';
 
@@ -24,8 +24,10 @@ export const QUESTION_TYPES: QuestionTypeInfo[] = [
   { type: 'checkboxes', label: 'Checkboxes', colour: 'violet', icon: SquareCheck, group: 'Choice' },
   { type: 'dropdown', label: 'Dropdown', colour: 'violet', icon: ChevronDown, group: 'Choice' },
   { type: 'yes_no', label: 'Yes or no', colour: 'violet', icon: ToggleLeft, group: 'Choice' },
+  { type: 'ranking', label: 'Ranking', colour: 'violet', icon: ListOrdered, group: 'Choice' },
   { type: 'rating', label: 'Rating', colour: 'sun', icon: Star, group: 'Rating' },
   { type: 'opinion_scale', label: 'Opinion scale', colour: 'sun', icon: Gauge, group: 'Rating' },
+  { type: 'matrix', label: 'Likert grid', colour: 'sun', icon: Grid3x3, group: 'Rating' },
   { type: 'date', label: 'Date', colour: 'green', icon: Calendar, group: 'Date' },
   { type: 'file_upload', label: 'File upload', colour: 'coral', icon: Upload, group: 'File' },
   { type: 'statement', label: 'Statement', colour: 'pink', icon: Quote, group: 'Statement' },
@@ -45,4 +47,6 @@ export const typeInfo = (t: QuestionType): QuestionTypeInfo => BY_TYPE[t] ?? BY_
 
 export const isChoiceType = (t: QuestionType) => t === 'multiple_choice' || t === 'checkboxes' || t === 'dropdown';
 export const hasOptions = isChoiceType;
+/** Types whose builder shows an editable list of options (with a type-specific heading). */
+export const hasOptionList = (t: QuestionType) => isChoiceType(t) || t === 'matrix' || t === 'ranking';
 export const isTextType = (t: QuestionType) => ['short_text', 'long_text', 'email', 'number', 'phone', 'url'].includes(t);

@@ -177,8 +177,8 @@ export function FormRenderer(props: FormRendererProps) {
     const k = e.key.toUpperCase();
     // Pressing the key clicks the option, so it behaves exactly like a tap (including moving on).
     const isYesNo = current.type === 'yes_no' && (k === 'Y' || k === 'N');
-    if (isYesNo || current.type === 'multiple_choice' || current.type === 'checkboxes') {
-      const opts = isYesNo ? ['Yes', 'No'] : visibleOptions(current, seed);
+    if (isYesNo || current.type === 'multiple_choice' || current.type === 'checkboxes' || current.type === 'ranking') {
+      const opts = isYesNo ? ['Yes', 'No'] : current.type === 'ranking' ? (current.options ?? []) : visibleOptions(current, seed);
       const i = isYesNo ? 0 : k.charCodeAt(0) - 65;
       if (i >= 0 && i < opts.length) {
         e.preventDefault();

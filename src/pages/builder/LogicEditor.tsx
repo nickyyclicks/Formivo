@@ -25,8 +25,9 @@ export function LogicEditor({ q, doc, onChange }: { q: Question; doc: FormDoc; o
   const set = (id: string, p: Partial<LogicRule>) => onChange(rules.map((r) => (r.id === id ? { ...r, ...p } : r)));
   const add = () => onChange([...rules, { id: randomId(6), op: 'is', value: choices?.[0] ?? '', target: later[0]?.id ?? 'end' }]);
 
-  if (q.type === 'statement' || q.type === 'file_upload') {
-    return <p className="body m-0 text-ink-muted">{q.type === 'statement' ? 'Statements have no answer, so they can’t have logic jumps.' : 'File uploads can’t have logic jumps.'}</p>;
+  if (q.type === 'statement' || q.type === 'file_upload' || q.type === 'matrix' || q.type === 'ranking') {
+    const why = { statement: 'Statements have no answer, so they can’t have logic jumps.', file_upload: 'File uploads can’t have logic jumps.', matrix: 'Likert grids can’t have logic jumps yet.', ranking: 'Ranking questions can’t have logic jumps yet.' }[q.type];
+    return <p className="body m-0 text-ink-muted">{why}</p>;
   }
 
   return (

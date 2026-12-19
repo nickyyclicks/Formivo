@@ -1,9 +1,9 @@
 import { Copy, Plus, Trash2, X, Split } from 'lucide-react';
 import type { FormDoc, Question, QuestionType } from '../../types/form';
-import { QUESTION_TYPES, hasOptions, isTextType, typeInfo } from '../../lib/questionTypes';
+import { QUESTION_TYPES, hasOptionList, hasOptions, isTextType, typeInfo } from '../../lib/questionTypes';
 import { randomId } from '../../lib/id';
 import { FILE_KINDS, QUIZ_TYPES } from '../../lib/logic';
-import type { FileKind } from '../../types/form';
+import type { ChoiceOption, FileKind } from '../../types/form';
 import { Field, Switch } from '../../components/ui/Field';
 
 const numOrUndef = (v: string) => (v.trim() === '' || Number.isNaN(Number(v)) ? undefined : Number(v));
@@ -17,9 +17,6 @@ export function QuestionEditor({ q, doc, onChange, onChangeType, onDuplicate, on
   const statement = q.type === 'statement';
   const opts = q.options ?? [];
 
-  const setOption = (id: string, label: string) => onChange({ options: opts.map((o) => (o.id === id ? { ...o, label } : o)) });
-  const addOption = () => onChange({ options: [...opts, { id: randomId(6), label: `Option ${opts.length + 1}` }] });
-  const removeOption = (id: string) => onChange({ options: opts.filter((o) => o.id !== id) });
 
   const ruleText = (q.logic ?? []).filter((r) => r.target).map((r) => {
     const target = r.target === 'end' ? 'the end' : `question ${doc.questions.filter((x) => x.type !== 'statement').findIndex((x) => x.id === r.target) + 1}`;
@@ -59,18 +56,12 @@ export function QuestionEditor({ q, doc, onChange, onChangeType, onDuplicate, on
         </Field>
       )}
 
-      {hasOptions(q.type) && (
-        <fieldset className="m-0 grid gap-2 border-0 p-0">
-          <legend className="fv-label mb-2">Options</legend>
-          {opts.map((o, i) => (
-            <div key={o.id} className="flex items-center gap-2">
-              <input className="fv-input" aria-label={`Option ${i + 1}`} value={o.label} onChange={(e) => setOption(o.id, e.target.value)}
-                onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); addOption(); } }} />
-              <button type="button" className="fv-btn fv-btn--ghost fv-btn--sm fv-btn--icon flex-none" aria-label={`Remove option ${o.label}`} disabled={opts.length <= 1} onClick={() => removeOption(o.id)}><X strokeWidth={1.75} /></button>
-            </div>
-          ))}
-          <button type="button" className="fv-btn fv-btn--ghost fv-btn--sm justify-self-start" onClick={addOption}><Plus strokeWidth={1.75} aria-hidden />Add option</button>
-        </fieldset>
+      {q.type === 'matrix' && (
+        <ListEditor legend="Statements (rows)" name="Statement" items={q.rows ?? []} onChange={(rows) => onChange({ rows })} />
+      )}
+      {hasOptionList(q.type) && (
+        <ListEditor legend={q.type === 'matrix' ? 'Answer scale (columns)' : q.type === 'ranking' ? 'Items to rank' : 'Options'}
+          name={q.type === 'matrix' ? 'Answer' : q.type === 'ranking' ? 'Item' : 'Option'} items={opts} onChange={(options) => onChange({ options })} />
       )}
 
       {doc.settings.quiz && QUIZ_TYPES.includes(q.type) && (
@@ -127,7 +118,7 @@ export function QuestionEditor({ q, doc, onChange, onChangeType, onDuplicate, on
         <div className="grid gap-3">
           <Switch id="q-req" checked={q.required} onChange={(v) => onChange({ required: v })}>Required</Switch>
           {hasOptions(q.type) && <Switch id="q-other" checked={!!q.allowOther} onChange={(v) => onChange({ allowOther: v })}>Add an "Other" option</Switch>}
-          {hasOptions(q.type) && <Switch id="q-rand" checked={!!q.randomize} onChange={(v) => onChange({ randomize: v })}>Randomize options</Switch>}
+          {(hasOptions(q.type) || q.type === 'ranking') && <Switch id="q-rand" checked={!!q.randomize} onChange={(v) => onChange({ randomize: v })}>{q.type === 'ranking' ? 'Shuffle the items' : 'Randomize options'}</Switch>}
         </div>
       )}
 
@@ -136,7 +127,7 @@ export function QuestionEditor({ q, doc, onChange, onChangeType, onDuplicate, on
           <span className="small inline-flex items-center gap-1 font-semibold text-violet-deep"><Split size={14} strokeWidth={1.75} aria-hidden />Logic jump</span>
           {ruleText.map((t, i) => <span key={i} className="small">{t}</span>)}
         </button>
-      ) : !statement && (
+      ) : !statement && q.type !== 'matrix' && q.type !== 'ranking' && (
         <button type="button" className="fv-btn fv-btn--ghost fv-btn--sm justify-self-start" onClick={onOpenLogic}><Split strokeWidth={1.75} aria-hidden />Add a logic jump</button>
       )}
     </div>
@@ -169,5 +160,25 @@ export function ScreenEditor({ which, doc, update }: { which: 'welcome' | 'thank
         <input id="t-url" className="fv-input" type="url" placeholder="https://" value={t.redirectUrl} onChange={(e) => set({ redirectUrl: e.target.value })} />
       </Field>
     </div>
+  );
+}
+
+/** Editable list of labels (options, Likert statements or answers, ranking items). Enter adds a new line. */
+function ListEditor({ legend, name, items, onChange }: { legend: string; name: string; items: ChoiceOption[]; onChange: (items: ChoiceOption[]) => void }) {
+  const set = (id: string, label: string) => onChange(items.map((o) => (o.id === id ? { ...o, label } : o)));
+  const add = () => onChange([...items, { id: randomId(6), label: `${name} ${items.length + 1}` }]);
+  const remove = (id: string) => onChange(items.filter((o) => o.id !== id));
+  return (
+    <fieldset className="m-0 grid gap-2 border-0 p-0">
+      <legend className="fv-label mb-2">{legend}</legend>
+      {items.map((o, i) => (
+        <div key={o.id} className="flex items-center gap-2">
+          <input className="fv-input" aria-label={`${name} ${i + 1}`} value={o.label} onChange={(e) => set(o.id, e.target.value)}
+            onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); add(); } }} />
+          <button type="button" className="fv-btn fv-btn--ghost fv-btn--sm fv-btn--icon flex-none" aria-label={`Remove ${o.label}`} disabled={items.length <= 1} onClick={() => remove(o.id)}><X strokeWidth={1.75} /></button>
+        </div>
+      ))}
+      <button type="button" className="fv-btn fv-btn--ghost fv-btn--sm justify-self-start" onClick={add}><Plus strokeWidth={1.75} aria-hidden />Add {name.toLowerCase()}</button>
+    </fieldset>
   );
 }

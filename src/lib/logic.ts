@@ -1,4 +1,4 @@
-import type { AnswerValue, Answers, FileAnswer, FileKind, LogicRule, Question, QuestionType } from '../types/form';
+import type { AnswerValue, Answers, FileAnswer, FileKind, LogicRule, MatrixAnswer, Question, QuestionType } from '../types/form';
 
 /** Question types that can have a correct answer in a quiz. */
 export const QUIZ_TYPES: QuestionType[] = ['multiple_choice', 'dropdown', 'yes_no'];
@@ -39,6 +39,11 @@ export function fileAllowed(kind: FileKind | undefined, name: string): boolean {
 /** Turn any answer into plain text (for logic, CSV and the table). */
 export function answerToText(q: Question | undefined, v: AnswerValue | undefined): string {
   if (v === null || v === undefined || v === '') return '';
+  if (q?.type === 'matrix' && typeof v === 'object' && !Array.isArray(v)) {
+    const m = v as MatrixAnswer;
+    return (q.rows ?? []).filter((r) => m[r.id]).map((r) => `${r.label}: ${m[r.id]}`).join('; ');
+  }
+  if (q?.type === 'ranking' && Array.isArray(v)) return v.map((x, i) => `${i + 1}. ${x}`).join(', ');
   if (Array.isArray(v)) return v.join(', ');
   if (typeof v === 'boolean') return v ? 'Yes' : 'No';
   if (typeof v === 'object') return (v as FileAnswer).name ?? '';
@@ -47,6 +52,7 @@ export function answerToText(q: Question | undefined, v: AnswerValue | undefined
 }
 
 export function isEmptyAnswer(v: AnswerValue | undefined): boolean {
+  if (v && typeof v === 'object' && !Array.isArray(v) && !('path' in v)) return Object.keys(v).length === 0;
   return v === null || v === undefined || v === '' || (Array.isArray(v) && v.length === 0);
 }
 
@@ -96,7 +102,13 @@ export function computePath(questions: Question[], answers: Answers): Question[]
 /** Validate one answer. Returns an error message that says what to do, or null. */
 export function validateAnswer(q: Question, v: AnswerValue | undefined): string | null {
   if (q.type === 'statement') return null;
-  if (isEmptyAnswer(v)) return q.required ? (q.type === 'file_upload' ? 'Add a file to continue.' : 'Answer this question to continue.') : null;
+  if (isEmptyAnswer(v)) {
+    if (!q.required) return null;
+    if (q.type === 'file_upload') return 'Add a file to continue.';
+    if (q.type === 'matrix') return 'Answer every row to continue.';
+    if (q.type === 'ranking') return 'Put every item in order to continue. Tap them from most to least important.';
+    return 'Answer this question to continue.';
+  }
   const s = typeof v === 'string' ? v.trim() : '';
   switch (q.type) {
     case 'email': {
@@ -130,6 +142,16 @@ export function validateAnswer(q: Question, v: AnswerValue | undefined): string 
     case 'long_text':
       if (q.max && s.length > q.max) return `Keep it to ${q.max} characters or fewer.`;
       return null;
+    case 'matrix': {
+      const m = (v ?? {}) as MatrixAnswer;
+      if (q.required && (q.rows ?? []).some((r) => !m[r.id])) return 'Answer every row to continue.';
+      return null;
+    }
+    case 'ranking': {
+      const n = Array.isArray(v) ? v.length : 0;
+      if (q.required && n < (q.options ?? []).length) return 'Put every item in order to continue. Tap them from most to least important.';
+      return null;
+    }
     case 'checkboxes': {
       const n = Array.isArray(v) ? v.length : 0;
       if (q.min && n < q.min) return `Pick at least ${q.min}.`;
@@ -170,6 +192,7 @@ export function displayAnswer(q: Question, answers: Answers): string {
 
 /** Rough time to fill in, for "Takes about 2 minutes". */
 export function estimateMinutes(questions: Question[]): number {
-  const secs = questions.reduce((s, q) => s + (q.type === 'long_text' || q.type === 'file_upload' ? 40 : q.type === 'statement' ? 8 : 15), 0);
+  const secs = questions.reduce((s, q) => s + (q.type === 'long_text' || q.type === 'file_upload' ? 40 : q.type === 'statement' ? 8
+    : q.type === 'matrix' ? 6 * Math.max(1, q.rows?.length ?? 1) : q.type === 'ranking' ? 5 * Math.max(1, q.options?.length ?? 1) : 15), 0);
   return Math.max(1, Math.round(secs / 60));
 }

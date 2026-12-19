@@ -96,3 +96,27 @@ dialog.fv-dialog[open] { animation: fv-pop var(--dur-base) var(--ease-out); }
 
 /* Opinion scale wraps to 6 + 5 under 480px (DESIGN.md §5) */
 @media (max-width: 479px) { .fv-scale--wrap { grid-template-columns: repeat(6, minmax(36px, 1fr)); } }
+
+/* Likert grid: one row per statement, answer buttons in a line; stacks when the form is narrow.
+   Not in DESIGN.md: built from the option/scale tokens (see Design gaps). */
+.fv-matrix { container-type: inline-size; display: grid; gap: var(--space-4); }
+.fv-matrix__row { display: grid; gap: var(--space-2); margin: 0; padding: 0 0 var(--space-4); border: 0; border-bottom: 1px solid var(--line); }
+.fv-matrix__row:last-child { border-bottom: 0; padding-bottom: 0; }
+.fv-matrix__label { font: 600 16px/22px var(--font-sans); color: var(--ink); }
+.fv-matrix__opts { display: grid; grid-template-columns: repeat(var(--n, 5), minmax(0, 1fr)); gap: 6px; }
+.fv-matrix__opt {
+  min-height: 48px; padding: 6px 8px; border-radius: var(--radius-input); border: 1.5px solid var(--line-strong);
+  background: var(--surface); color: var(--ink); font: 500 13px/16px var(--font-sans); cursor: pointer; text-align: center; overflow-wrap: anywhere;
+}
+.fv-matrix__opt:hover { background: var(--opt-tint, var(--blue-tint)); border-color: var(--opt, var(--blue)); }
+.fv-matrix__opt[aria-checked="true"] { background: var(--opt, var(--blue)); border-color: var(--opt, var(--blue)); color: var(--on-blue); font-weight: 600; }
+@container (max-width: 420px) {
+  .fv-matrix__opts { grid-template-columns: 1fr; }
+  .fv-matrix__opt { min-height: 44px; text-align: left; padding: 10px 14px; font-size: 15px; }
+}
+
+/* Likert grid summary: a heat table, darker cells = more answers */
+.fv-heat { width: 100%; border-collapse: separate; border-spacing: 4px; font: 500 13px/18px var(--font-sans); }
+.fv-heat th { font-weight: 600; color: var(--ink-muted); text-align: center; padding: 4px; vertical-align: bottom; }
+.fv-heat th[scope="row"] { text-align: left; color: var(--ink); min-width: 140px; }
+.fv-heat td { text-align: center; padding: 10px 4px; border-radius: var(--radius-xs, 6px); color: var(--ink); min-width: 56px; }

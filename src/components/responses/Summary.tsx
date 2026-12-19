@@ -79,6 +79,10 @@ function QuestionSummary({ q, number, rows }: { q: Question; number: number; row
         <p className="body m-0 text-ink-muted">No answers to this question yet.</p>
       ) : ['multiple_choice', 'checkboxes', 'dropdown', 'yes_no'].includes(q.type) ? (
         <ChoiceBars q={q} rows={answered} colour={info.colour} />
+      ) : q.type === 'matrix' ? (
+        <MatrixHeat q={q} rows={answered} />
+      ) : q.type === 'ranking' ? (
+        <RankingBars q={q} rows={answered} />
       ) : q.type === 'rating' || q.type === 'opinion_scale' ? (
         <ScaleChart q={q} rows={answered} />
       ) : q.type === 'file_upload' ? (
@@ -124,6 +128,74 @@ function ChoiceBars({ q, rows, colour }: { q: Question; rows: ResponseRow[]; col
           <ul className="m-0 mt-2 grid gap-1 pl-5">{others.slice(0, 50).map((o, i) => <li key={i}>{o}</li>)}</ul>
         </details>
       )}
+    </div>
+  );
+}
+
+/** Likert grid: one row per statement, a cell per answer; darker = more people. Average uses 1 for the first column. */
+function MatrixHeat({ q, rows }: { q: Question; rows: ResponseRow[] }) {
+  const cols = (q.options ?? []).map((o) => o.label);
+  const stats = (q.rows ?? []).map((r) => {
+    const picks = rows.map((x) => (x.answers[q.id] as Record<string, string> | undefined)?.[r.id]).filter((v): v is string => !!v);
+    const counts = cols.map((c) => picks.filter((p) => p === c).length);
+    const scored = picks.map((p) => cols.indexOf(p) + 1).filter((n) => n > 0);
+    const avg = scored.length ? scored.reduce((a, b) => a + b, 0) / scored.length : null;
+    return { r, n: picks.length, counts, avg };
+  });
+  return (
+    <div className="grid gap-2">
+      <div className="overflow-x-auto">
+        <table className="fv-heat">
+          <thead>
+            <tr><td /> {cols.map((c) => <th key={c} scope="col">{c}</th>)}<th scope="col">Average</th></tr>
+          </thead>
+          <tbody>
+            {stats.map(({ r, n, counts, avg }) => (
+              <tr key={r.id}>
+                <th scope="row">{r.label}</th>
+                {counts.map((c, i) => {
+                  const p = n ? Math.round((c / n) * 100) : 0;
+                  return (
+                    <td key={i} style={{ background: `color-mix(in srgb, var(--sun) ${Math.round(p * 0.9)}%, var(--surface-sunken))` }}
+                      aria-label={`${cols[i]}: ${p}%, ${plural(c, 'answer')}`}>{p}%</td>
+                  );
+                })}
+                <td className="font-semibold">{avg === null ? '–' : avg.toFixed(1)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <p className="small m-0 text-ink-muted">{plural(rows.length, 'answer')}. Average: 1 = {cols[0] ?? 'first'}, {cols.length} = {cols[cols.length - 1] ?? 'last'}.</p>
+    </div>
+  );
+}
+
+/** Ranking: items sorted by average position (1 = most important). The bar shows how high it ranks. */
+function RankingBars({ q, rows }: { q: Question; rows: ResponseRow[] }) {
+  const items = (q.options ?? []).map((o) => o.label);
+  const data = items.map((label) => {
+    const ranks = rows.map((r) => { const v = r.answers[q.id]; return Array.isArray(v) ? v.indexOf(label) + 1 : 0; }).filter((n) => n > 0);
+    const avg = ranks.length ? ranks.reduce((a, b) => a + b, 0) / ranks.length : null;
+    const first = ranks.filter((n) => n === 1).length;
+    return { label, avg, first };
+  }).sort((a, b) => (a.avg ?? 99) - (b.avg ?? 99));
+  const n = Math.max(items.length, 2);
+  return (
+    <div className="grid gap-3">
+      {data.map((d, i) => {
+        const w = d.avg === null ? 0 : Math.round(((n - d.avg) / (n - 1)) * 100);
+        return (
+          <div key={d.label} className="fv-bar">
+            <span className="truncate" title={d.label}>{i + 1}. {d.label}</span>
+            <div className="fv-bar__track" role="img" aria-label={`${d.label}: average position ${d.avg?.toFixed(1) ?? 'none'}, ranked first by ${plural(d.first, 'person', 'people')}`}>
+              <div className="fv-bar__fill" style={{ width: `${Math.max(w, d.avg ? 4 : 0)}%`, background: 'var(--violet)' }} />
+            </div>
+            <span className="fv-bar__pct">{d.avg === null ? '–' : `#${d.avg.toFixed(1)}`}</span>
+          </div>
+        );
+      })}
+      <p className="small m-0 text-ink-muted">{plural(rows.length, 'answer')}. The number is the average position: #1 means everyone put it first.</p>
     </div>
   );
 }

@@ -5,15 +5,15 @@ import { SiteFooter } from './Landing';
 import { openCookieSettings } from '../lib/consent';
 
 /*
- * PRIVACY POLICY AND TERMS: placeholder text.
- * Replace everything in [square brackets] with your own details, and have the text checked
+ * PRIVACY POLICY AND TERMS.
+ * Have the text checked
  * by someone who knows Dutch/EU law before you launch. Change LAST_UPDATED when you edit.
  */
-const LAST_UPDATED = '[1 January 2027]';
-const OWNER = '[Your name or company name]';
-const CONTACT_EMAIL = '[privacy@yourdomain.nl]';
-const ADDRESS = '[Street 1, 1234 AB City, the Netherlands]';
-const KVK = '[KvK number, if you have one]';
+const LAST_UPDATED = '19 December 2026';
+const OWNER = 'Scents Of Groningen';
+const CONTACT_EMAIL = 'venessaindo@gmail.com';
+const ADDRESS = 'Grote Beerstraat 206E14, 9742 SJ Groningen, the Netherlands';
+const KVK = 'KvK 42069726, VAT NL255118302B01';
 
 /** Reading layout (DESIGN.md §7.9): max 680px, display-m title, body-l text, headings in title, links in blue-deep. */
 function LegalPage({ title, children }: { title: string; children: ReactNode }) {
@@ -33,7 +33,7 @@ function LegalPage({ title, children }: { title: string; children: ReactNode }) 
 export function Privacy() {
   return (
     <LegalPage title="Privacy policy">
-      <p>This policy explains what personal data Formivo collects, why, and what your rights are. Formivo is run by {OWNER}, {ADDRESS}, {KVK}. You can reach us at <a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a>.</p>
+      <p>This policy explains what personal data Formivo collects, why, and what your rights are. Formivo is run by {OWNER}, {ADDRESS}, {KVK}. You can reach us at <a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a>, Monday to Friday, 09:00–17:00 Dutch time.</p>
 
       <h2>Two kinds of people use Formivo</h2>
       <ul>
@@ -87,7 +87,7 @@ export function Terms() {
       <p>Formivo lets you build forms and surveys and collect answers, free of charge. Ads pay for it. We try to keep Formivo running all the time, but we can't promise that it is never down or never loses data. Export the answers you need to keep.</p>
 
       <h2>Your account</h2>
-      <p>Keep your password safe. You are responsible for what happens in your account. You must be at least [16] years old to make an account.</p>
+      <p>Keep your password safe. You are responsible for what happens in your account. You must be at least 16 years old to make an account.</p>
 
       <h2>Your forms and answers</h2>
       <p>Your forms and the answers you collect belong to you. You give us permission to store and show them only so we can run Formivo. When you collect personal data with a form, you are responsible for doing that lawfully, including telling respondents what you do with their answers.</p>
@@ -105,10 +105,10 @@ export function Terms() {
       <p>Formivo is provided as it is. To the extent the law allows, we are not liable for indirect damage or lost data.</p>
 
       <h2>Ending</h2>
-      <p>You can delete your account at any time on the Account page. We may end the service with [30] days' notice by email.</p>
+      <p>You can delete your account at any time on the Account page. We may end the service with 30 days' notice by email.</p>
 
       <h2>Law</h2>
-      <p>Dutch law applies. Disputes go to the competent court in [city].</p>
+      <p>Dutch law applies. Disputes go to the competent court in Groningen.</p>
 
       <p className="small text-ink-muted">See also our <Link to="/privacy">privacy policy</Link>.</p>
     </LegalPage>

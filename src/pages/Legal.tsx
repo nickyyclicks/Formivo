@@ -61,13 +61,13 @@ export function Privacy() {
 
       <h2>Who processes data for us</h2>
       <ul>
-        <li>Supabase (database, login and file storage). [Region of your Supabase project, for example Frankfurt, EU.]</li>
-        <li>Hostinger (website hosting). [Hosting location.]</li>
+        <li>Supabase (database, login and file storage). Our data is stored in Ireland, in the EU.</li>
+        <li>Hostinger (website hosting).</li>
         <li>Google (AdSense ads and Google Fonts), only for the purposes above.</li>
       </ul>
 
       <h2>How long we keep it</h2>
-      <p>We keep your account and forms until you delete them. Deleting a form deletes its answers and files. Deleting your account (on the Account page) deletes everything. [Backups are removed within X days.]</p>
+      <p>We keep your account and forms until you delete them. Deleting a form deletes its answers and files. Deleting your account (on the Account page) deletes everything. Our database provider may keep backups for up to 7 days; after that, deleted data is gone for good.</p>
 
       <h2>Your rights</h2>
       <p>Under the GDPR (AVG) you can ask to see, correct, export or delete your data, and object to or limit how we use it. Email <a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a>. If you answered someone's form, contact that form's creator first. You can also complain to the Dutch Data Protection Authority (Autoriteit Persoonsgegevens).</p>
@@ -102,7 +102,7 @@ export function Terms() {
       <p>We may remove forms or close accounts that break these rules. Report abuse to <a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a>.</p>
 
       <h2>Liability</h2>
-      <p>[Formivo is provided as it is. To the extent the law allows, we are not liable for indirect damage or lost data. Have this section written for your situation.]</p>
+      <p>Formivo is provided as it is. To the extent the law allows, we are not liable for indirect damage or lost data.</p>
 
       <h2>Ending</h2>
       <p>You can delete your account at any time on the Account page. We may end the service with [30] days' notice by email.</p>

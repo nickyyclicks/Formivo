@@ -287,3 +287,12 @@ alter function public.protect_counters() set search_path = public;
 revoke execute on function public.handle_new_user() from public, anon, authenticated;
 revoke execute on function public.count_responses() from public, anon, authenticated;
 revoke execute on function public.limit_response_rate() from public, anon, authenticated;
+
+-- Table permissions for the website (newer Supabase projects don't add these automatically).
+-- Row level security above still decides which rows each person can see or change.
+grant usage on schema public to anon, authenticated, service_role;
+grant select, update on public.profiles to authenticated;
+grant select, insert, update, delete on public.forms to authenticated;
+grant insert on public.responses to anon, authenticated;
+grant select, delete on public.responses to authenticated;
+grant all on public.profiles, public.forms, public.responses to service_role;

@@ -1,0 +1,1 @@
+import{t as e}from"./AuthForm-DDgPyBa5.js";import{A as t}from"./index-DOVmEBRw.js";var n=t();function r(){return(0,n.jsx)(e,{kind:`signup`})}export{r as default};
